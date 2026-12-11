@@ -17,7 +17,7 @@ python -m pip install -r requirements.txt --no-build-isolation
 
 ## Datasets
 
-Following the organization of the [Hi-Patch classification benchmark](https://github.com/qianlima-lab/Hi-Patch#classification), the four benchmarks and their original sources are:
+The four benchmarks and their original sources are:
 
 | Benchmark | Description | Source |
 | --- | --- | --- |
