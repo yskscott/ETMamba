@@ -45,8 +45,6 @@ python train.py --dataset p12 --cache data/custom.npz --split data/custom_split.
 
 Default settings are hidden size 96, state size 16, three anchors, learning rate 0.001, batch size 32, dropout 0.1, maximum 50 epochs, and early-stopping patience 10. Use `python train.py --help` for overrides. These defaults are examples, not verified dataset-specific settings for reproducing the paper's table. Use seeds 0-4 for a five-run comparison.
 
-Results are saved under `runs/<dataset>/seed<seed>/`: `config.json`, `best.pt`, and `metrics.json`. Nonempty output directories are rejected to avoid overwriting runs. Normalization, positive-class weighting, and anchor quantiles use the training split only. Checkpoint selection uses validation AUPRC; test evaluation follows restoration of the selected checkpoint. AUPRC is computed as average precision with scikit-learn. Timing and peak memory fields describe training, including validation; they are not fresh-process inference memory measurements.
-
 ## Input contract
 
 The model-facing file format is documented here without dataset-specific preparation or cleaning steps:
