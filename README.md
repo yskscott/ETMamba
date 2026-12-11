@@ -2,7 +2,7 @@
 
 PyTorch code for **ETMamba: Event-Driven Time-Aware Mamba for Clinical Irregular Multivariate Time-Series Classification**.
 
-The model encodes irregular observations as events, models each variable with a three-anchor temporal clock, and combines event-level and timestamp-group-level scans through a single global projection. This release contains only ETMamba and its supporting components, with no alternative model or ablation switches.
+The model encodes irregular observations as events, models each variable with a three-anchor temporal clock, and combines event-level and timestamp-group-level scans through a single global projection.
 
 ## Installation
 
