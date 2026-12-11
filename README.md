@@ -28,8 +28,6 @@ The four benchmarks and their original sources are:
 
 Obtain data from the original providers and comply with their applicable access requirements and data-use agreements. This code does not grant access to any clinical database. Raw data, processed patient records, fixed splits, checkpoints, and dataset-specific preprocessing and cleaning implementations are not distributed here.
 
-For experiment-specific label definitions, authorized input files, fixed splits, and reproduction materials, please contact the paper's corresponding author by email. Any materials supplied remain subject to the original providers' permissions; contacting the authors does not replace required data authorization. This repository alone is not sufficient to reproduce the reported benchmark results without those inputs and settings.
-
 ## Training
 
 From the repository root, place authorized inputs at `data/p12.npz` and `data/p12_split.npy`, then run:
