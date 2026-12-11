@@ -1,1 +1,1 @@
-"""DeltaMamba event-stream experiments."""
+"""ETMamba model and event-cache loading utilities."""

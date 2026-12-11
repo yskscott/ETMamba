@@ -16,6 +16,8 @@ class EventStats:
 
 def load_event_cache(path):
     cache = np.load(path, allow_pickle=True)
+    if not np.isin(cache["labels"], [0, 1]).all():
+        raise ValueError("Labels must be binary before conversion.")
     return {
         "records": cache["records"],
         "labels": cache["labels"].astype(np.int64),
