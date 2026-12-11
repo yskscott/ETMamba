@@ -61,9 +61,6 @@ Load only trusted input files: NumPy object caches and saved checkpoints use pic
 
 All three pathways use the paper's additive effective step: `clip(softplus(base) + softplus(rate) * clock, 1e-4, 5.0)`. The variable clock mixes three shared anchors logarithmically spaced between pooled positive training-interval P5 and P95, with variable-specific softmax weights. Global clocks use `log1p(interval)`. The first retained group interval is zero. Group tokens combine single-query variable-aware attention, mean, maximum, and log group size; groups require at least two distinct variables. Readout combines time-aware event pooling, the final event-scan state, averaged terminal variable states, and static features.
 
-**This is a paper-aligned revision, not a numerically identical repackaging of the earlier research code.** It corrects the global time-step parameterization and zero-first-interval convention, removes redundant pathway normalization and unused model branches, and consolidates classification metrics. Historical checkpoints are not compatible and historical benchmark numbers have not been revalidated with this revision. New runs are required before attributing those numbers to this code.
-
-Local checks used a reference recurrence to validate forward/backward propagation, group mapping, and fixed-input time-step monotonicity. The compiled Mamba CUDA operator and full clinical benchmarks have not been validated in this release environment. No test scripts or data are included in the public package.
 
 ## License
 
