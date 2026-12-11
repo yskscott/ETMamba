@@ -1,6 +1,6 @@
 # ETMamba
 
-Code for the event-driven, time-aware Mamba model described in *ETMamba: Event-Driven Time-Aware Mamba for Clinical Irregular Multivariate Time-Series Classification*. This directory contains the SingleGlobalProjection implementation, preprocessing scripts, and research experiments. It does not include clinical data or trained checkpoints.
+This repository contains implementation code for *ETMamba: Event-Driven Time-Aware Mamba for Clinical Irregular Multivariate Time-Series Classification*.
 
 ## Model and data
 
