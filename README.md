@@ -1,76 +1,74 @@
 # ETMamba
 
-PyTorch implementation of **ETMamba: Event-Driven Time-Aware Mamba for Clinical Irregular Multivariate Time-Series Classification**. The release directory is named `ETMamba1211`.
+PyTorch code for **ETMamba: Event-Driven Time-Aware Mamba for Clinical Irregular Multivariate Time-Series Classification**.
 
-ETMamba combines variable-specific temporal modeling with event-level and timestamp-group-level pathways. A variable-specific mixture of three temporal anchors conditions the local selective state transition. The two global pathways are combined through a single projection before patient-level classification.
+The model encodes irregular observations as events, models each variable with a three-anchor temporal clock, and combines event-level and timestamp-group-level scans through a single global projection. This release contains only ETMamba and its supporting components, with no alternative model or ablation switches.
 
 ## Installation
 
-Use Python 3.10 or newer and a Linux environment with an NVIDIA GPU. Install a PyTorch build compatible with your CUDA environment, then install the model dependencies:
+Use Python 3.10 or newer, Linux, and an NVIDIA GPU. First install a CUDA-enabled PyTorch build compatible with your GPU and CUDA toolkit. Then install the dependencies:
 
 ```bash
-python -m pip install -r requirements.txt
 python -m pip install packaging ninja wheel
-python -m pip install causal-conv1d mamba-ssm --no-build-isolation
+python -m pip install -r requirements.txt --no-build-isolation
 ```
 
-The model requires the compiled `mamba-ssm` selective-scan operator. CPU-only PyTorch is not sufficient for training this implementation. `requirements-mamba-cu124.txt` records a CUDA 12.4 dependency configuration; it is not a guarantee of compatibility with every compiler or GPU.
+`mamba-ssm` and `causal-conv1d` may require compilation. A compatible NVIDIA driver, CUDA toolkit, and C++ compiler are system prerequisites, not Python packages. The single `requirements.txt` lists dependency ranges; it is not an exact snapshot of the original experiment environment.
 
-## Classification datasets
+## Datasets
 
-We evaluate on four clinical irregular multivariate time-series benchmarks. As in the [Hi-Patch classification benchmark](https://github.com/qianlima-lab/Hi-Patch#classification), PhysioNet denotes a reduced P12 cohort rather than a separate clinical database.
+Following the organization of the [Hi-Patch classification benchmark](https://github.com/qianlima-lab/Hi-Patch#classification), the four benchmarks and their original sources are:
 
-| Benchmark | Description | Original source |
+| Benchmark | Description | Source |
 | --- | --- | --- |
-| P12 | Clinical classification using the first 48 hours of ICU observations | [PhysioNet Challenge 2012](https://physionet.org/content/challenge-2012/1.0.0/) |
+| P12 | Clinical outcome classification from ICU observations | [PhysioNet Challenge 2012](https://physionet.org/content/challenge-2012/1.0.0/) |
 | PhysioNet | Reduced P12 cohort for in-hospital mortality prediction | [PhysioNet Challenge 2012](https://physionet.org/content/challenge-2012/1.0.0/) |
 | P19 | Early sepsis classification | [PhysioNet Challenge 2019](https://physionet.org/content/challenge-2019/1.0.0/) |
 | MIMIC-III | In-hospital mortality prediction | [MIMIC-III v1.4](https://physionet.org/content/mimiciii/1.4/) |
 
-Access conditions differ by dataset. Obtain data directly from its original provider and comply with the applicable terms, credentialing, and data-use agreements. This repository does not grant data access or redistribute raw data, processed patient records, split indices, or checkpoints. Dataset-specific preprocessing and cleaning implementations are not included.
+Obtain data from the original providers and comply with their applicable access requirements and data-use agreements. This code does not grant access to any clinical database. Raw data, processed patient records, fixed splits, checkpoints, and dataset-specific preprocessing and cleaning implementations are not distributed here.
 
-For the experiment-specific input files, label definitions, fixed splits, and reproduction materials, please contact the paper's corresponding author by email. Requests and any materials supplied remain subject to the original providers' access conditions; contacting the authors does not replace required data authorization. Without these materials, this repository alone does not reproduce the reported benchmark results.
+For experiment-specific label definitions, authorized input files, fixed splits, and reproduction materials, please contact the paper's corresponding author by email. Any materials supplied remain subject to the original providers' permissions; contacting the authors does not replace required data authorization. This repository alone is not sufficient to reproduce the reported benchmark results without those inputs and settings.
 
 ## Training
 
-Run commands from the repository root. With authorized event caches and fixed patient splits available locally:
+From the repository root, place authorized inputs at `data/p12.npz` and `data/p12_split.npy`, then run:
 
 ```bash
-python train.py \
-  --dataset p12 \
-  --cache data/cache/p12_events.npz \
-  --split data/splits/p12.npy \
-  --output-dir runs/p12_seed0 \
-  --seed 0 --hidden-dim 96 --d-state 16 \
-  --lr 0.001 --patience 10 --device cuda:0
+python train.py --dataset p12
 ```
 
-Use `--dataset p12`, `physionet`, `p19`, or `mimic3`, with the matching inputs. Repeat with seeds 0-4 for a five-run evaluation. Other training settings can be inspected with `python train.py --help`. The example is a starting command, not a replacement for experiment-specific settings.
-
-`train.py` fixes the SingleGlobalProjection architecture and calls the existing training implementation without changing its numerical operations. `train_event.py` retains the lower-level research interface for compatibility; its default architecture is not the release preset. Historical internal class and module names are retained to avoid breaking checkpoint compatibility.
-
-Training uses training-split statistics and class weights, selects the checkpoint by validation AUPRC, and evaluates the restored checkpoint on the test split. Each output directory contains `best.pt` and `metrics.json`, including epoch history, AUROC/AUPRC, runtime, and training configuration. Do not share patient-derived outputs without checking applicable permissions.
-
-## Input interface
-
-The following describes the model-facing file format, not the dataset preparation or cleaning procedure:
-
-- Event cache (`.npz`): `records`, `labels`, `record_ids`, `static`, and `var_names`.
-- Each record contains aligned arrays `value`, `var`, `time`, `dt_global`, and `dt_var`; variable IDs index `var_names`.
-- Split file (`.npy`): three arrays of patient indices in train, validation, and test order.
-
-Object arrays are loaded with NumPy pickle support. Load only files obtained from a trusted source. Do not substitute a different label definition or interval convention when evaluating an existing checkpoint.
-
-## Tests
+Replace `p12` with `p19`, `physionet`, or `mimic3` and supply the matching files. For a different seed or input location:
 
 ```bash
-python -m unittest discover -s tests -v
+python train.py --dataset p12 --seed 1
+python train.py --dataset p12 --cache data/custom.npz --split data/custom_split.npy
 ```
 
-Some model tests use a reference scan to test tensor behavior. Passing those tests does not substitute for CUDA-kernel validation or a full benchmark reproduction. Torch-dependent tests are skipped when PyTorch is unavailable.
+Default settings are hidden size 96, state size 16, three anchors, learning rate 0.001, batch size 32, dropout 0.1, maximum 50 epochs, and early-stopping patience 10. Use `python train.py --help` for overrides. These defaults are examples, not verified dataset-specific settings for reproducing the paper's table. Use seeds 0-4 for a five-run comparison.
 
-## Release status
+Results are saved under `runs/<dataset>/seed<seed>/`: `config.json`, `best.pt`, and `metrics.json`. Nonempty output directories are rejected to avoid overwriting runs. Normalization, positive-class weighting, and anchor quantiles use the training split only. Checkpoint selection uses validation AUPRC; test evaluation follows restoration of the selected checkpoint. AUPRC is computed as average precision with scikit-learn. Timing and peak memory fields describe training, including validation; they are not fresh-process inference memory measurements.
 
-This package contains no datasets, data-preparation scripts, private experiment logs, or test-ranked hyperparameter selection tools. Refer to the manuscript and authorized experiment materials for benchmark label definitions. The implementation's first observation/group interval uses time since origin; checkpoints and input files must use the same convention.
+## Input contract
 
-A code license has not yet been selected. Before public distribution, add the authors' chosen license and confirm that all contributors permit that license. Third-party dependencies retain their own licenses; a code license does not license the clinical data.
+The model-facing file format is documented here without dataset-specific preparation or cleaning steps:
+
+- Cache (`.npz`): `records`, binary `labels`, `record_ids`, two-dimensional `static`, and `var_names`.
+- Each record: aligned one-dimensional arrays `value`, `var`, `time`, `dt_global`, and `dt_var`. Variable IDs index `var_names`. Event times and intervals must use a consistent unit, hours for the clinical experiment inputs.
+- Events must be chronologically ordered. Equal-time events retain separate positions and use a deterministic variable-index tie break in the experiment inputs. The event scan is not permutation-invariant within a timestamp.
+- The first global interval and each variable's first interval must be zero; remaining intervals must match event times. Invalid inputs are rejected, not silently rewritten. Every patient needs at least one event. Static features may have zero columns.
+- Split (`.npy`): disjoint, nonempty arrays of patient indices in train, validation, test order. Both classes must occur in each split.
+
+Load only trusted input files: NumPy object caches and saved checkpoints use pickle-based deserialization.
+
+## Implementation notes
+
+All three pathways use the paper's additive effective step: `clip(softplus(base) + softplus(rate) * clock, 1e-4, 5.0)`. The variable clock mixes three shared anchors logarithmically spaced between pooled positive training-interval P5 and P95, with variable-specific softmax weights. Global clocks use `log1p(interval)`. The first retained group interval is zero. Group tokens combine single-query variable-aware attention, mean, maximum, and log group size; groups require at least two distinct variables. Readout combines time-aware event pooling, the final event-scan state, averaged terminal variable states, and static features.
+
+**This is a paper-aligned revision, not a numerically identical repackaging of the earlier research code.** It corrects the global time-step parameterization and zero-first-interval convention, removes redundant pathway normalization and unused model branches, and consolidates classification metrics. Historical checkpoints are not compatible and historical benchmark numbers have not been revalidated with this revision. New runs are required before attributing those numbers to this code.
+
+Local checks used a reference recurrence to validate forward/backward propagation, group mapping, and fixed-input time-step monotonicity. The compiled Mamba CUDA operator and full clinical benchmarks have not been validated in this release environment. No test scripts or data are included in the public package.
+
+## License
+
+A code license is pending author confirmation. Select and add the appropriate license before publishing this repository as open-source software. Code licensing does not grant rights to clinical data; third-party dependencies retain their own licenses.

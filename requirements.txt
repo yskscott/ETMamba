@@ -1,0 +1,8 @@
+numpy>=1.23,<3
+torch>=2.1,<3
+scikit-learn>=1.2,<2
+packaging>=23
+ninja>=1.11
+wheel>=0.41
+causal-conv1d>=1.4,<2
+mamba-ssm>=2.2.4,<3
